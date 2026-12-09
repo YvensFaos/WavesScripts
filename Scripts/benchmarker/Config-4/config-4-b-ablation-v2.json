@@ -1,0 +1,51 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+  "models": [
+    {
+      "name": "granite4.2:30b",
+      "think": false
+    },
+    {
+      "name": "llama3.1:8b",
+      "think": false
+    },
+    {
+      "name": "mistral-small3.2:24b",
+      "think": false
+    },
+    {
+      "name": "ministral-3:8b",
+      "think": false
+    },
+    {
+      "name": "phi4",
+      "think": false
+    },
+    {
+      "name": "batiai/gemma4-26b:q6",
+      "think": false
+    },
+    {
+      "name": "qwen3.6:27b",
+      "think": false,
+      "format": "text"
+    }
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptB-4-ablation.txt",
+      "check": "check.json",
+      "name": "promptB-4-ablation"
+    },
+    {
+      "prompt": "promptB-no-list-4-ablation.txt",
+      "check": "check.json",
+      "name": "promptB-no-list-4-ablation"
+    }
+  ],
+  "repeat": 20,
+  "output": "results-Small-Kill-B-ablation-20.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

@@ -1,0 +1,26 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+  "models": [
+    {
+      "name": "gpt-oss:20b",
+      "think": false
+    }
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptB-4-ablation.txt",
+      "check": "check.json",
+      "name": "promptB-4-ablation"
+    },
+    {
+      "prompt": "promptB-no-list-4-ablation.txt",
+      "check": "check.json",
+      "name": "promptB-no-list-4-ablation"
+    }
+  ],
+  "repeat": 20,
+  "output": "results-Small-Kill-B-ablation-20-gpt-oss-no-think.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

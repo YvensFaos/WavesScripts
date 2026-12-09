@@ -1,0 +1,27 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+  "models": [
+    {"name": "llama3.1:8b", "think": false},
+    {"name": "mistral-small3.2:24b", "think": false},
+    {"name": "ministral-3:8b", "think": false},
+    {"name": "batiai/gemma4-26b:q6", "think": false},
+    {"name": "gpt-oss:20b", "think": false}
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptB-5-ablation-v3.txt",
+      "check": "check.json",
+      "name": "promptB-5-ablation-v3"
+    },
+    {
+      "prompt": "promptB-no-list-5-ablation-v3.txt",
+      "check": "check.json",
+      "name": "promptB-no-list-5-ablation-v3"
+    }
+  ],
+  "repeat": 20,
+  "output": "results-Wave-Kill-B-ablation-v3-20.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

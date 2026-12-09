@@ -1,0 +1,145 @@
+{
+  "format": "waves-check-2",
+  "turn": 0,
+  "timeStamp": 33,
+  "actor": "LLM|Ollama|llama3.1:8b|Maria D.|Green|2",
+  "faction": "Green",
+  "position": [
+    4,
+    2
+  ],
+  "budget": 3,
+  "attack_distance": 2,
+  "movement_positions": [
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      7,
+      2
+    ]
+  ],
+  "attackable_positions": [
+    [
+      4,
+      4
+    ],
+    [
+      5,
+      3
+    ]
+  ],
+  "ships": [
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|5",
+      "faction": "Red",
+      "hp": 1,
+      "position": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|4",
+      "faction": "Red",
+      "hp": 15,
+      "position": [
+        4,
+        4
+      ]
+    },
+    {
+      "id": "LLM|Ollama|llama3.1:8b|Luana D.|Green|1",
+      "faction": "Green",
+      "hp": 15,
+      "position": [
+        5,
+        1
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "Target (2)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        9,
+        2
+      ]
+    },
+    {
+      "id": "Target (1)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "Target",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        9,
+        5
+      ]
+    }
+  ],
+  "waves": [
+    {
+      "id": "Wave (5)",
+      "position": [
+        8,
+        2
+      ],
+      "direction": "~>",
+      "damage": 2.0,
+      "affectedTiles": [
+        [
+          9,
+          2
+        ]
+      ]
+    }
+  ],
+  "obstacles": []
+}

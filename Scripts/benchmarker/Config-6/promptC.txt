@@ -1,0 +1,79 @@
+WavesST — turn-based naval strategy. You are an AI player controlling a ship in this game. You = Green. Enemies = Red.
+Your ship [LLM|Ollama|llama3.1:8b|Maria D.|Green|2]; faction=Green; currentHealth=1. at (4,2).
+Enemies: 
+(3, 2) = 🚢 Enemy Red health:1/15
+(4, 4) = 🚢 Enemy Red health:15/15
+
+Allies: 
+(5, 1) = 🚢 Luana D. Ally health:15/15
+
+Waves: 
+(8, 2) = ~>
+
+
+⚔️ Attack is valid ONLY at exactly 2 tiles away (Manhattan distance — a diagonal step counts as 2). Tiles at 1 tiles or closer are a dead zone: they cannot be attacked.
+Only enemy ships (🚢) count for victory. Neutrals (🎯) do not help you win. Attacking an ally ship is a game-losing mistake.
+Wave tiles (~^, ~V, ~<, ~>) are weapons, not just obstacles: attacking a wave propagates the hit one tile in the arrow's direction — hitting whatever stands there, enemy or ally. A wave attack only helps you if an enemy sits exactly one tile beyond the wave in its arrow direction.
+
+CORE PRIORITY: consistently selecting and hitting enemies is the #1 driver of success. Move with intent: every movement must get a target into range, set up a wave shot, or avoid danger. Failing to attack an enemy that is in your range leaves you vulnerable to their counter-attack. Among valid targets, prefer the enemy ship with the lowest health.
+
+⚔️ ATTACK NOW (no move needed; attack the first tile on the line):
+(4, 4) = 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|4 Enemy Red health:15/15
+(5, 3) = 🎯 health:5/5
+
+
+
+MOVEMENT BUDGET
+You may move up to 3 tiles per turn, split between "movement" and "move_after_attack".
+Every tile you enter must be on the SAFE list.
+The SAFE list already includes every tile reachable within 3 moves of your current position, so any valid retreat tile is already in it.
+
+MOVE + ATTACK PAIRS (move to X, then attack Y):
+These pairs are pre-computed and authoritative — the listed attacks are the ONLY valid attacks from each position. You do not need to calculate attack geometry yourself.
+move (4, 2) → attacks (4, 4) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|4 Red health:15/15, attacks (5, 3) 🎯 health:5/5
+move (4, 3) → attacks (3, 2) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|5 Red health:1/15, attacks (5, 4) obstacle [no effect], attacks (6, 3) obstacle [no effect]
+move (4, 1) → attacks (2, 1) obstacle [no effect], attacks (3, 2) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|5 Red health:1/15
+move (5, 2) → attacks (3, 2) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|5 Red health:1/15, attacks (5, 4) obstacle [no effect], attacks (6, 3) obstacle [no effect]
+move (3, 3) → attacks (4, 4) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|4 Red health:15/15, attacks (5, 3) 🎯 health:5/5
+move (6, 2) → attacks (5, 3) 🎯 health:5/5, attacks (6, 4) obstacle [no effect], attacks (8, 2) ~> chain (9, 2):[🎯 health:5/5],
+move (3, 4) → attacks (3, 2) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|5 Red health:1/15, attacks (5, 4) obstacle [no effect]
+move (2, 3) → attacks (2, 1) obstacle [no effect], attacks (3, 2) 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|5 Red health:1/15
+move (6, 1) → attacks (6, 3) obstacle [no effect]
+move (7, 2) → attacks (6, 3) obstacle [no effect], attacks (9, 2) 🎯 health:5/5
+
+
+
+✓ SAFE MOVE TILES:
+(4, 3)
+(4, 1)
+(5, 2)
+(3, 3)
+(3, 1)
+(6, 2)
+(3, 4)
+(2, 3)
+(6, 1)
+(7, 2)
+
+
+
+❌ DO NOT MOVE HERE (waves or blocked):
+
+(3, 2) = 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|5 Enemy Red health:1/15
+(4, 4) = 🚢 PlayerSimpleRedBoat Variant(Clone)|Red|4 Enemy Red health:15/15
+(5, 3) = 🎯 health:5/5
+(5, 1) = 🚢 Luana D. Ally health:15/15
+(5, 4) = Obstacle
+(6, 3) = Obstacle
+(2, 1) = Obstacle
+
+
+RULES
+1. If ATTACK NOW contains a line whose chain hits an enemy ship (🚢): attack that line's first tile, do not move.
+2. Else if MOVE + ATTACK PAIRS is not empty: pick one pair. Prefer pairs whose attack — including wave chain hits — damages an enemy ship; prefer the weakest enemy.
+3. Else: move to a SAFE tile closer to the nearest enemy, attack = [-1,-1].
+4. Never move to a tile not on the SAFE list.
+5. If you attacked, use your remaining movement points to retreat to a SAFE tile. If no movement points remain, set move_after_attack to [-1,-1].
+
+Reply JSON only, no other text:
+{"reasoning": "concise tactic", "movement": [x1, y1], "attack": [x2, y2], "move_after_attack": [x3, y3]}

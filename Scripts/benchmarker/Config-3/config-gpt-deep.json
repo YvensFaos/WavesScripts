@@ -1,0 +1,34 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+    "models": [
+    "gpt-oss:20b",
+    {"name": "deepseek-r1:14b", "format": "text", "think": true}
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptA-3.txt",
+      "check": "check-3.json"
+    },
+    {
+      "prompt": "promptB-3.txt",
+      "check": "check-3.json"
+    },
+    {
+      "prompt": "promptB-no-list-3.txt",
+      "check": "check-3.json"
+    },
+    {
+      "prompt": "promptC-3.txt",
+      "check": "check-3.json"
+    },
+    {
+      "prompt": "promptC-no-list-3.txt",
+      "check": "check-3.json"
+    }
+  ],
+  "repeat": 20,
+  "output": "results-Triple-Option-20-gpt-deep.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

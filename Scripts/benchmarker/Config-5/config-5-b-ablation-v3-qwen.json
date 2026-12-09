@@ -1,0 +1,23 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+  "models": [
+    {"name": "qwen3.6:27b", "think": false, "format": "text"}
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptB-5-ablation-v3.txt",
+      "check": "check.json",
+      "name": "promptB-5-ablation-v3"
+    },
+    {
+      "prompt": "promptB-no-list-5-ablation-v3.txt",
+      "check": "check.json",
+      "name": "promptB-no-list-5-ablation-v3"
+    }
+  ],
+  "repeat": 20,
+  "output": "results-Wave-Kill-B-ablation-v3-20-qwen.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

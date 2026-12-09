@@ -1,0 +1,23 @@
+{
+  "host": "127.0.0.1",
+  "port": 11434,
+  "models": [
+    "lfm3:1.7b"
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptA.txt",
+      "check": "check.json",
+      "name": "promptA"
+    },
+    {
+      "prompt": "promptB-4-ablation.txt",
+      "check": "check.json",
+      "name": "promptB-4-ablation"
+    }
+  ],
+  "repeat": 3,
+  "output": "results-Small-Kill-3-lfm3-smoke.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

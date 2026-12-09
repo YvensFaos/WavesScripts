@@ -1,0 +1,33 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+    "models": [
+    {"name": "deepseek-r1:14b", "format": "text", "think": true}
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptA.txt",
+      "check": "check.json"
+    },
+    {
+      "prompt": "promptB.txt",
+      "check": "check.json"
+    },
+    {
+      "prompt": "promptB-no-list.txt",
+      "check": "check.json"
+    },
+    {
+      "prompt": "promptC.txt",
+      "check": "check.json"
+    },
+    {
+      "prompt": "promptC-no-list.txt",
+      "check": "check.json"
+    }
+  ],
+  "repeat": 20,
+  "output": "results-Small-Kill-20-deep-14b-thinking.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

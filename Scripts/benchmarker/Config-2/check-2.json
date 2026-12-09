@@ -1,0 +1,188 @@
+{
+  "format": "waves-check-2",
+  "turn": 0,
+  "timeStamp": 45,
+  "actor": "LLM|Ollama|llama3.1:8b|Luana D.|Green|1",
+  "faction": "Green",
+  "position": [
+    11,
+    5
+  ],
+  "budget": 3,
+  "attack_distance": 2,
+  "movement_positions": [
+    [
+      11,
+      5
+    ],
+    [
+      11,
+      6
+    ],
+    [
+      11,
+      4
+    ],
+    [
+      12,
+      5
+    ],
+    [
+      11,
+      7
+    ],
+    [
+      12,
+      6
+    ],
+    [
+      11,
+      3
+    ],
+    [
+      12,
+      4
+    ],
+    [
+      10,
+      4
+    ],
+    [
+      13,
+      5
+    ],
+    [
+      11,
+      8
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      13,
+      6
+    ],
+    [
+      11,
+      2
+    ],
+    [
+      12,
+      3
+    ],
+    [
+      10,
+      3
+    ],
+    [
+      13,
+      4
+    ],
+    [
+      9,
+      4
+    ],
+    [
+      14,
+      5
+    ]
+  ],
+  "attackable_positions": [
+    [
+      10,
+      6
+    ]
+  ],
+  "ships": [
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|2",
+      "faction": "Red",
+      "hp": 1,
+      "position": [
+        10,
+        5
+      ]
+    },
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|1",
+      "faction": "Red",
+      "hp": 15,
+      "position": [
+        10,
+        6
+      ]
+    },
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|3",
+      "faction": "Red",
+      "hp": 7,
+      "position": [
+        8,
+        7
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "Target (4)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        3,
+        9
+      ]
+    },
+    {
+      "id": "Target",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        12,
+        9
+      ]
+    },
+    {
+      "id": "Target (5)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        16,
+        9
+      ]
+    }
+  ],
+  "waves": [
+    {
+      "id": "Wave S",
+      "position": [
+        9,
+        7
+      ],
+      "direction": "~V",
+      "damage": 2.0,
+      "affectedTiles": [
+        [
+          9,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "Wave N",
+      "position": [
+        10,
+        11
+      ],
+      "direction": "~^",
+      "damage": 2.0,
+      "affectedTiles": [
+        [
+          10,
+          12
+        ]
+      ]
+    }
+  ],
+  "obstacles": []
+}

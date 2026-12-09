@@ -1,0 +1,218 @@
+{
+  "format": "waves-check-2",
+  "turn": 0,
+  "timeStamp": 2,
+  "actor": "LLM|Ollama|llama3.1:8b|Luana D.|Green|1",
+  "faction": "Green",
+  "position": [
+    7,
+    6
+  ],
+  "budget": 3,
+  "attack_distance": 2,
+  "movement_positions": [
+    [
+      7,
+      6
+    ],
+    [
+      7,
+      5
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      6,
+      6
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      8,
+      5
+    ],
+    [
+      6,
+      5
+    ],
+    [
+      8,
+      7
+    ],
+    [
+      9,
+      6
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      8,
+      8
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      4,
+      6
+    ]
+  ],
+  "attackable_positions": [],
+  "ships": [
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|3",
+      "faction": "Red",
+      "hp": 15,
+      "position": [
+        7,
+        12
+      ]
+    },
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|1",
+      "faction": "Red",
+      "hp": 15,
+      "position": [
+        12,
+        12
+      ]
+    },
+    {
+      "id": "PlayerSimpleRedBoat Variant(Clone)|Red|2",
+      "faction": "Red",
+      "hp": 15,
+      "position": [
+        10,
+        13
+      ]
+    },
+    {
+      "id": "LLM|Ollama|llama3.1:8b|Maria D.|Green|2",
+      "faction": "Green",
+      "hp": 15,
+      "position": [
+        9,
+        5
+      ]
+    },
+    {
+      "id": "LLM|Ollama|llama3.1:8b|Lune el O.|Green|3",
+      "faction": "Green",
+      "hp": 15,
+      "position": [
+        12,
+        6
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "Target (4)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        3,
+        9
+      ]
+    },
+    {
+      "id": "Target (3)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        7,
+        9
+      ]
+    },
+    {
+      "id": "Target",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        12,
+        9
+      ]
+    },
+    {
+      "id": "Target (5)",
+      "faction": "Neutral",
+      "hp": 5,
+      "position": [
+        16,
+        9
+      ]
+    }
+  ],
+  "waves": [
+    {
+      "id": "Wave S",
+      "position": [
+        9,
+        7
+      ],
+      "direction": "~V",
+      "damage": 2.0,
+      "affectedTiles": [
+        [
+          9,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "Wave N",
+      "position": [
+        10,
+        11
+      ],
+      "direction": "~^",
+      "damage": 2.0,
+      "affectedTiles": [
+        [
+          10,
+          12
+        ]
+      ]
+    }
+  ],
+  "obstacles": []
+}
