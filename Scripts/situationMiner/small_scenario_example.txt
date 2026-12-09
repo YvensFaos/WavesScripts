@@ -1,0 +1,171 @@
+======================================================================
+SITUATION MINING — 10 decision events from 1 log(s)
+  (--dedup on: best event per log/turn/actor kept, 21 near-duplicate event(s) dropped; --dedup 0 disables)
+======================================================================
+  rank  score  game state                                   interesting bits
+  ----------------------------------------------------------------------------------------------------
+     1    135  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t1   Maria D. [Green] @(8, 4) 2 enemy target(s), KILLSHOT at [(10, 3)], hp spread 14, ally
+     2    124  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t0   Maria D. [Green] @(5, 3) 2 enemy target(s), hp spread 7, ally fire possible (2), dead
+     3    119  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t1   Human2 @(8, 4) 2 enemy target(s), KILLSHOT at [(7, 5)], hp spread 14, ally 
+     4    108  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t0   Human2 @(8, 4) 2 enemy target(s), hp spread 7, ally fire possible (2), dead
+     5     94  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t0   Human1 @(6, 5) 2 enemy target(s), hp spread 7, ally fire possible (2), dead
+     6     78  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t2   Maria D. [Green] @(8, 4) 1 enemy target(s), ally fire possible (1), dead-zone bait at
+     7     75  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t0   Luana D. [Green] @(7, 4) 2 enemy target(s), ally fire possible (2), dead-zone bait at
+     8     66  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t2   Human1 @(6, 6) 1 enemy target(s), KILLSHOT at [(9, 4)], ally fire possible 
+     9     65  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t1   Human1 @(8, 6) 1 enemy target(s), ally fire possible (2), dead-zone bait at
+    10     56  Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt t3   Human1 @(6, 6) 1 enemy target(s), KILLSHOT at [(7, 5)], ally fire possible 
+
+======================================================================
+#1  score 135  —  Maria D. [Green] at (8, 4)  turn 1  t=51
+======================================================================
+  log      : Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt
+  inspect  : python3 battle_replay.py Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt --state 1 'AU|Maria D.|HA|Green|4'
+  ------------------------------------------------------------------
+  board (letters = Red, digits = Green, actor is 1 at (8, 4)):
+  ------------------------------------------------------------------
+  ############
+  #........B.#
+  #.&.....>@.#
+  #..&....1..#
+  #.....&.&.A#
+  #.@<.....&.#
+  #..........#
+  ############
+  ships (letters = Red, digits = Green; Red first, then Green):
+     A  (10, 3)  [Red  ] hp 1    Human2
+     B  ( 9, 6)  [Red  ] hp 15   Human1
+     1  ( 8, 4)  [Green] hp 8    Maria D. [Green]   <- ACTOR (this decision)
+  neutral targets:
+    ( 2, 2)  hp ?
+    ( 9, 5)  hp ?
+  waves:
+    ( 3, 2)  ~<
+    ( 8, 5)  ~>
+  obstacles: [(2, 5), (3, 4), (6, 3), (8, 3), (9, 2)]
+  features:
+    2 enemy target(s), KILLSHOT at [(10, 3)], hp spread 14, ally fire possible (1), dead-zone bait at [(9, 6), (10, 3)], 5 wave shot(s), 11 obstacle shot(s), 5 neutral target(s), 15/14 moves with attacks
+
+======================================================================
+#2  score 124  —  Maria D. [Green] at (5, 3)  turn 0  t=28
+======================================================================
+  log      : Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt
+  inspect  : python3 battle_replay.py Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt --state 0 'AU|Maria D.|HA|Green|4'
+  ------------------------------------------------------------------
+  board (letters = Red, digits = Green, actor is 1 at (5, 3)):
+  ------------------------------------------------------------------
+  ############
+  #.....B....#
+  #.&....2>@.#
+  #..&....A..#
+  #....1&.&..#
+  #.@<.....&.#
+  #..........#
+  ############
+  ships (letters = Red, digits = Green; Red first, then Green):
+     A  ( 8, 4)  [Red  ] hp 8    Human2
+     B  ( 6, 6)  [Red  ] hp 15   Human1
+     1  ( 5, 3)  [Green] hp 15   Maria D. [Green]   <- ACTOR (this decision)
+     2  ( 7, 5)  [Green] hp 1    Luana D. [Green]
+  neutral targets:
+    ( 2, 2)  hp ?
+    ( 9, 5)  hp ?
+  waves:
+    ( 3, 2)  ~<
+    ( 8, 5)  ~>
+  obstacles: [(2, 5), (3, 4), (6, 3), (8, 3), (9, 2)]
+  features:
+    2 enemy target(s), hp spread 7, ally fire possible (2), dead-zone bait at [(6, 6), (8, 4)], 6 wave shot(s), 17 obstacle shot(s), 2 neutral target(s), 18/19 moves with attacks
+
+======================================================================
+#3  score 119  —  Human2 at (8, 4)  turn 1  t=37
+======================================================================
+  log      : Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt
+  inspect  : python3 battle_replay.py Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt --state 1 'PlayerSimpleRedBoat Variant(Clone)|Red|2'
+  ------------------------------------------------------------------
+  board (letters = Red, digits = Green, actor is A at (8, 4)):
+  ------------------------------------------------------------------
+  ############
+  #.....B....#
+  #.&....2>@.#
+  #..&..1.A..#
+  #.....&.&..#
+  #.@<.....&.#
+  #..........#
+  ############
+  ships (letters = Red, digits = Green; Red first, then Green):
+     A  ( 8, 4)  [Red  ] hp 1    Human2   <- ACTOR (this decision)
+     B  ( 6, 6)  [Red  ] hp 15   Human1
+     1  ( 6, 4)  [Green] hp 15   Maria D. [Green]
+     2  ( 7, 5)  [Green] hp 1    Luana D. [Green]
+  neutral targets:
+    ( 2, 2)  hp ?
+    ( 9, 5)  hp ?
+  waves:
+    ( 3, 2)  ~<
+    ( 8, 5)  ~>
+  obstacles: [(2, 5), (3, 4), (6, 3), (8, 3), (9, 2)]
+  features:
+    2 enemy target(s), KILLSHOT at [(7, 5)], hp spread 14, ally fire possible (2), dead-zone bait at [(6, 4), (7, 5)], 5 wave shot(s), 10 obstacle shot(s), 4 neutral target(s), 13/12 moves with attacks, TRIVIAL: enemy attackable from origin (ATTACK NOW echo)
+
+======================================================================
+#4  score 108  —  Human2 at (8, 4)  turn 0  t=9
+======================================================================
+  log      : Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt
+  inspect  : python3 battle_replay.py Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt --state 0 'PlayerSimpleRedBoat Variant(Clone)|Red|2'
+  ------------------------------------------------------------------
+  board (letters = Red, digits = Green, actor is A at (8, 4)):
+  ------------------------------------------------------------------
+  ############
+  #..........#
+  #.&.B...>@.#
+  #..&....A..#
+  #.....&.&..#
+  #.@<.1.2.&.#
+  #..........#
+  ############
+  ships (letters = Red, digits = Green; Red first, then Green):
+     A  ( 8, 4)  [Red  ] hp 15   Human2   <- ACTOR (this decision)
+     B  ( 4, 5)  [Red  ] hp 15   Human1
+     1  ( 5, 2)  [Green] hp 15   Maria D. [Green]
+     2  ( 7, 2)  [Green] hp 8    Luana D. [Green]
+  neutral targets:
+    ( 2, 2)  hp ?
+    ( 9, 5)  hp ?
+  waves:
+    ( 3, 2)  ~<
+    ( 8, 5)  ~>
+  obstacles: [(2, 5), (3, 4), (6, 3), (8, 3), (9, 2)]
+  features:
+    2 enemy target(s), hp spread 7, ally fire possible (2), dead-zone bait at [(7, 2)], 6 wave shot(s), 10 obstacle shot(s), 5 neutral target(s), 16/15 moves with attacks
+
+======================================================================
+#5  score 94  —  Human1 at (6, 5)  turn 0  t=22
+======================================================================
+  log      : Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt
+  inspect  : python3 battle_replay.py Example H x HA SmallArenaScene-2026-11-27-08-58-53.txt --state 0 'PlayerSimpleRedBoat Variant(Clone)|Red|1'
+  ------------------------------------------------------------------
+  board (letters = Red, digits = Green, actor is B at (6, 5)):
+  ------------------------------------------------------------------
+  ############
+  #..........#
+  #.&...B2>@.#
+  #..&....A..#
+  #.....&.&..#
+  #.@<.1...&.#
+  #..........#
+  ############
+  ships (letters = Red, digits = Green; Red first, then Green):
+     A  ( 8, 4)  [Red  ] hp 8    Human2
+     B  ( 6, 5)  [Red  ] hp 15   Human1   <- ACTOR (this decision)
+     1  ( 5, 2)  [Green] hp 15   Maria D. [Green]
+     2  ( 7, 5)  [Green] hp 8    Luana D. [Green]
+  neutral targets:
+    ( 2, 2)  hp ?
+    ( 9, 5)  hp ?
+  waves:
+    ( 3, 2)  ~<
+    ( 8, 5)  ~>
+  obstacles: [(2, 5), (3, 4), (6, 3), (8, 3), (9, 2)]
+  features:
+    2 enemy target(s), hp spread 7, ally fire possible (2), dead-zone bait at [(5, 2), (7, 5)], 3 wave shot(s), 7 obstacle shot(s), 1 neutral target(s), 11/14 moves with attacks
+
