@@ -34,8 +34,11 @@ Settings schema:
 (defaults to the prompt filename), "axes" (free-form labels carried into
 every record), "repeat" and "temperature" overrides. Several prompts may
 share one check file (same decision state, different prompt variants).
-"output" is the jsonl records are written to (overwrite; same as --save-jsonl,
-use --append to add instead).
+"output" is the jsonl results file base name. Every record is APPENDED
+to the output file the moment it is produced (crash-safe). The actual
+filename gets a timestamp suffix (results-X.jsonl -> results-X-<ts>.jsonl)
+so a later run never overwrites an earlier batch; --save-jsonl overrides
+the name AND the suffix and always appends to the file you give it.
 
 Validation is against the ENGINE answer key, never against the prompt's own
 lists. Extra metrics: option conformance (did the model pick from the
@@ -1424,10 +1427,11 @@ def parse_args():
     ap.add_argument("--warmup", action="store_true",
                     help="Send a tiny request per model first to exclude load time.")
     ap.add_argument("--save-jsonl", metavar="FILE",
-                    help="Write one JSON record per run to this file "
-                         "(overwrite; use --append to add to it).")
+                    help="Append every record immediately to this file "
+                         "(no timestamp suffix; re-runs add to it).")
     ap.add_argument("--append", action="store_true",
-                    help="Append to the output file instead of overwriting it.")
+                    help="Deprecated: output is always appended now; "
+                         "kept so old command lines still run.")
     ap.add_argument("--validate-only", action="store_true",
                     help="Do not call Ollama; validate --answer against --key.")
     ap.add_argument("--answer", metavar="JSON",
@@ -1591,6 +1595,29 @@ def main():
               for run, _, _ in prepared]
     total = len(models) * sum(counts)
 
+    # ---- output file: opened once; every record is appended immediately ----
+    # CLI-specified file (--save-jsonl): used verbatim in APPEND mode, so a
+    # later run adds to it instead of clobbering it. Settings 'output': the
+    # timestamp is injected into the name so a later run can never overwrite
+    # an earlier batch. No output configured: results-<timestamp>.jsonl next
+    # to the settings file. Because each record is flushed as it is produced,
+    # a crash or abort mid-benchmark keeps everything already measured.
+    ts = time.strftime("%Y%m%d-%H%M%S")
+    if args.save_jsonl:
+        out_file = resolve_out(args.save_jsonl, base)
+    else:
+        cfg_out = (settings or {}).get("output")
+        if cfg_out:
+            out_file = resolve_out(cfg_out, base)
+            root, ext = os.path.splitext(out_file)
+            out_file = f"{root}-{ts}{ext or '.jsonl'}"
+        else:
+            out_file = os.path.join(base or ".", f"results-{ts}.jsonl")
+    out_fh = open(out_file, "a", encoding="utf-8")
+    print(f"output: {out_file} (append mode; every record written and "
+          f"flushed immediately)")
+
+
     print("=" * 70)
     print(f"benchmark: {len(models)} models x {len(prepared)} runs "
           f"(x repeats = {total} requests) -> {host}:{port}")
@@ -1679,6 +1706,8 @@ def main():
                 else:
                     record["issues"] = record.get("issues", [])
                 records.append(record)
+                out_fh.write(json.dumps(record) + "\n")
+                out_fh.flush()
 
                 if not args.quiet and answer:
                     print("  " + str(answer).replace("\n", "\n  "))
@@ -1688,22 +1717,14 @@ def main():
 
         model_times[model["name"]] = time.monotonic() - model_t0
 
+    # ---- output file: every record was already appended and flushed -------
     # ---- report -------------------------------------------------------------
     print_report(records, [m["name"] for m in models],
                  [(run["name"], run.get("axes", {}))
                   for run, _, _ in prepared])
 
-    out_file = args.save_jsonl or (settings or {}).get("output")
-    if out_file:
-        out_file = resolve_out(out_file, base)
-    if out_file:
-        mode = "a" if args.append else "w"
-        with open(out_file, mode, encoding="utf-8") as f:
-            for r in records:
-                f.write(json.dumps(r) + "\n")
-        print(f"\n{'Appended' if args.append else 'Wrote'} {len(records)} "
-              f"records to {out_file} "
-              f"({'append' if args.append else 'overwrite'} mode)")
+    out_fh.close()
+    print(f"\nAppended {len(records)} records to {out_file} (append mode)")
 
     # ---- timing summary ------------------------------------------------------
     if model_times:
