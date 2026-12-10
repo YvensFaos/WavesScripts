@@ -1,0 +1,39 @@
+{
+  "host": "192.168.2.61",
+  "port": 11434,
+  "models": [
+    {"name": "llama3.1:8b",          "think": false},
+    {"name": "ministral-3:8b",       "think": false},
+    {"name": "mistral-small3.2:24b", "think": false},
+    {"name": "phi4",                 "think": false},
+    {"name": "batiai/gemma4-26b:q6", "think": false},
+    {"name": "qwen3.6:27b", "think": false, "format": "text"},
+    {"name": "gpt-oss:20b", "think": false, "format": "json"}
+  ],
+  "prompt_pairs": [
+    {
+      "prompt": "promptA.txt",
+      "check": "check-5.json"
+    },
+    {
+      "prompt": "promptB.txt",
+      "check": "check-5.json"
+    },
+    {
+      "prompt": "promptB-no-list.txt",
+      "check": "check-5.json"
+    },
+    {
+      "prompt": "promptC.txt",
+      "check": "check-5.json"
+    },
+    {
+      "prompt": "promptC-no-list.txt",
+      "check": "check-5.json"
+    }
+  ],
+  "repeat": 10,
+  "output": "results-Wave-Kill-10.jsonl",
+  "timeout": 500,
+  "temperature": 0.2
+}

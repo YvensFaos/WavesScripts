@@ -2,13 +2,13 @@
   "host": "192.168.2.61",
   "port": 11434,
   "models": [
-    "granite4.2:30b",
-    "llama3.1:8b",
-    "mistral-small3.2:24b",
-    "ministral-3:8b",
-    "phi4",
-    "batiai/gemma4-26b:q6",
-    {"name": "qwen3.6:27b", "format": "text"}
+    {"name": "llama3.1:8b",          "think": false},
+    {"name": "ministral-3:8b",       "think": false},
+    {"name": "mistral-small3.2:24b", "think": false},
+    {"name": "phi4",                 "think": false},
+    {"name": "batiai/gemma4-26b:q6", "think": false},
+    {"name": "qwen3.6:27b", "think": false, "format": "text"},
+    {"name": "gpt-oss:20b", "think": false, "format": "json"}
   ],
   "prompt_pairs": [
     {
@@ -32,8 +32,8 @@
       "check": "check-3.json"
     }
   ],
-  "repeat": 20,
-  "output": "results-Triple-Option-20.jsonl",
+  "repeat": 10,
+  "output": "results-Triple-Option-10-clean.jsonl",
   "timeout": 500,
   "temperature": 0.2
 }
