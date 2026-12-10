@@ -95,6 +95,7 @@ Statistical analysis shows the path to victory is **PRECISION, NOT MOBILITY**. Y
 
 ## STRATEGIC DECISION CHECKLIST (BEFORE RESPONDING)
 
+0.  **Attack-First Override:** If the **Immediate Targets** list contains an `Enemy Ship` (🚢), attack it right away: keep `movement` at your current position and set `attack` to that ship. **Do not move first** — moving can only take targets OUT of your range; it never makes an already-listed immediate target any easier to hit. Only proceed to the items below when no immediate target is listed.
 1.  **Movement Justification:** Does my chosen `"movement"` directly enable a future high-probability attack or avoid a major threat? **If not, consider [-1, -1].** Prefer moving to enable an attack over standing still.
 2.  **Target Analysis:** From my chosen `"movement"`, which targets can I hit based on the `"Enemy Status"` list? Consider the attack range and offset to calculate your attack area.
 3.  **Target Selection:** Is my chosen `"attack"` coordinate a confirmed `Enemy`, `Target`, or a `Wave` whose one-tile propagation lands on an enemy? **If it is confirmed, attack it: an unused attack is a wasted turn. Only fall back to [-1, -1] when no listed target is valid from your position.**
@@ -112,3 +113,4 @@ Statistical analysis shows the path to victory is **PRECISION, NOT MOBILITY**. Y
   "attack": [x2, y2],
   "move_after_attack": [x3, y3]
 }
+```
