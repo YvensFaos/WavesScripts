@@ -5,7 +5,7 @@ Usage:
     python game_parser.py path/to/log.txt
 """
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"  # 1.0.0 -> 1.1.0: summary gains first-mover fields
 
 import json
 import argparse
@@ -269,6 +269,13 @@ def summarise(events):
         "loser_role": None,
         "llm_side": None,
         "llm_won": None,
+        # NEW (schema 1.1.0): first-mover tracking.
+        # Derived from the first actor event in the log (PTNF for LLM actors,
+        # MOVE/ATTK for AU/Human actors). Drives the first-mover win/loss
+        # split in summarise.py.
+        "first_mover_faction": None,
+        "first_mover_actor": None,
+        "llm_played_first": None,
         "num_llm_actors": 0,
         "num_nonllm_actors": 0,
 
@@ -339,6 +346,21 @@ def summarise(events):
             if ts > summary["final_timestamp"]:
                 summary["final_timestamp"] = ts
 
+        # NEW (schema 1.1.0): first-mover detection — the first faction with an
+        # actor event (PTNF for LLM ships, MOVE/ATTK for AU/Human ships) is the
+        # battle's first mover. INPT events are excluded so human input during
+        # setup can't be misread as the first move.
+        # TODO(unity): replace this log-derived inference with an explicit
+        # turn-order field in the INFO event (e.g. "factionTurnOrder":
+        # ["Red", "Green"] or "firstFaction": "Red") once Unity emits it; keep
+        # this block as the fallback for older logs.
+        if (summary["first_mover_faction"] is None
+                and et in ("PTNF", "CMMD", "MOVE", "ATTK")
+                and actor_id
+                and faction):
+            summary["first_mover_faction"] = faction
+            summary["first_mover_actor"] = actor_id
+
         # ------------------------------------------------------------------
         if et == "INFO":
             summary["map"] = ev.get("map")
@@ -395,6 +417,12 @@ def summarise(events):
                 name = actor.get("name")
                 if not name:
                     continue
+                # TODO(unity + summarise.py): emit a "maxHealth" field per actor
+                # in the INFO event, then store it on the actor here (e.g.
+                # meta or "max_health"). This lets summarise.py replace its
+                # hardcoded enemy_hp = 15 * enemy_ships with real per-ship max
+                # HP (Targets are 5 HP; ships are 15 today, but nothing
+                # enforces it).
                 summary["actors"][name] = new_actor(
                     name,
                     faction=actor.get("faction"),
@@ -1196,6 +1224,14 @@ def summarise(events):
             break
     if summary["llm_side"] and summary["winner_side"]:
         summary["llm_won"] = (summary["llm_side"] == summary["winner_side"])
+    # NEW (schema 1.1.0): True if the LLM faction acted first, False if the
+    # opponent did, None if undeterminable (no actor events or no LLM faction).
+    # TODO(summarise.py): consume this in llm_records() and add a
+    # wins-by-model-first-mover view (bucket by (model, llm_played_first)).
+    if summary["llm_side"] and summary["first_mover_faction"]:
+        summary["llm_played_first"] = (
+            summary["llm_side"] == summary["first_mover_faction"]
+        )
     summary["turn_setup_snapshots"] = turn_to_setup_snapshot
     return summary
 
@@ -1298,8 +1334,15 @@ def print_summary(s):
         print(
             f"LLM side: {s['llm_side']}  "
             f"LLM won: {s['llm_won']}  "
+            f"LLM played first: {s.get('llm_played_first')}  "
             f"(#LLM actors: {s['num_llm_actors']}, "
             f"#non-LLM actors: {s['num_nonllm_actors']})"
+        )
+    # NEW (schema 1.1.0)
+    if s.get("first_mover_faction"):
+        print(
+            f"First mover: {s['first_mover_faction']} "
+            f"({s.get('first_mover_actor')})"
         )
     print()
 

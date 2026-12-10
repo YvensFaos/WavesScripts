@@ -201,7 +201,17 @@ def llm_records(battles):
         enemy = opponent_side
         fleet = s.get("fleet_sizes") or {}
         enemy_ships = fleet.get(enemy, 0) if enemy else 0
+        # TODO(game_parser schema >= 1.1.0 + Unity): enemy HP is hardcoded to
+        # 15 per ship. Once INFO emits per-actor "maxHealth" and game_parser
+        # stores it, replace this with the real total enemy max HP
+        # (Targets are 5 HP; ships are 15 today, but nothing enforces it).
         enemy_hp = 15 * enemy_ships
+
+        # TODO: this quality-metric block is a near-duplicate of the one in
+        # human_records() (same combat_score/damage_efficiency/kill_ratio/
+        # survival code). Extract a shared _extract_quality(summary, my_side,
+        # enemy_side) helper to keep human and LLM views from drifting apart
+        # when new metrics are added.
 
         dmg_dealt = (s.get("damage_dealt_actual_by_faction") or {}).get(my_side, 0)
         dmg_taken = (s.get("damage_taken_by_faction") or {}).get(my_side, 0)
@@ -242,6 +252,13 @@ def llm_records(battles):
             "scenario_shape": s.get("scenario_shape"),
             "matchup_type": s.get("matchup_type"),
             "llm_side": llm_side,
+            # NEW (game_parser schema >= 1.1.0): first-mover context.
+            # None on JSONLs compiled with older game_parser versions —
+            # re-run batch_parse.py to populate them.
+            # TODO(human_records): mirror the same fields there (as
+            # "played_first") when a human-first-mover analysis is needed.
+            "first_mover_faction": s.get("first_mover_faction"),
+            "llm_played_first": s.get("llm_played_first"),
             "model": models.get(llm_side),
             "prompt": prompts.get(llm_side),
             "opponent_side": opponent_side,
@@ -1264,6 +1281,63 @@ def view_wins_by_model_and_opponent(records):
     )
     print()
 
+
+def view_wins_by_model_first_mover(records):
+    """W/L split per model by whether the LLM faction moved first.
+
+    First-mover is decisive in these combats (7-damage trades are near
+    symmetric), so a model's overall win% can average two different games:
+    playing with the initiative advantage and playing against it. This view
+    separates them.
+
+    Records from JSONLs compiled with game_parser < 1.1.0 have
+    llm_played_first = None and are shown in a separate "(unknown)" row.
+    """
+    print("=" * 70)
+    print("WINS BY MODEL × FIRST-MOVER (LLM side only)")
+    print("=" * 70)
+
+    # TODO(batches): when the faction-swap combats are run (LLM on Green),
+    # keep them as a separate condition / separate JSONL rather than pooling
+    # with the all-Red batch, so the faction effect stays measurable.
+    # TODO(unity): once INFO emits an explicit factionTurnOrder, game_parser's
+    # first_mover_faction comes from it directly; this view needs no change.
+    buckets = defaultdict(lambda: {"w": 0, "l": 0, "d": 0})
+    for r in records:
+        m = r["model"] or "(unknown)"
+        first = r.get("llm_played_first")
+        label = "(unknown)" if first is None else ("first" if first else "second")
+        key = (m, label)
+        if r["is_draw"]:
+            buckets[key]["d"] += 1
+        elif r["won"]:
+            buckets[key]["w"] += 1
+        else:
+            buckets[key]["l"] += 1
+
+    rows = []
+    for (m, first), b in buckets.items():
+        total = b["w"] + b["l"] + b["d"]
+        rows.append([
+            m,
+            first,
+            b["w"],
+            b["l"],
+            b["d"],
+            total,
+            pct(b["w"], total),
+            f"[{fmt_ci(b['w'], total)}]",
+        ])
+
+    # Sort: model alphabetical, then first-mover rows before second
+    rows.sort(key=lambda r: (r[0], {"first": 0, "second": 1, "(unknown)": 2}[r[1]]))
+    fmt_table(
+        ["model", "moved", "W", "L", "D", "Total", "Win%", "95% CI"],
+        rows,
+        aligns=["<", "<", ">", ">", ">", ">", ">", "<"],
+    )
+    print()
+
 def view_variants(records):
     print("=" * 88)
     print("WINS BY AU VARIANT × LLM MODEL")
@@ -2245,6 +2319,7 @@ def view_focus(records, group_by="model", **kw):
 # ---------------------------------------------------------------------------
 
 VIEWS = {"overview": view_overview, "wins": view_wins_by_model, "wins-vs": view_wins_by_model_and_opponent,
+         "wins-first-mover": view_wins_by_model_first_mover,
          "times": view_response_times, "lengths": view_battle_lengths, "matchups": view_matchups,
          "decisions": view_decisions, "variants": view_variants, "sides": view_sides, "side-results": view_side_results,
          "raw": view_raw, "humans": view_humans, "human-vs-au": view_human_vs_au, "levels": view_levels,
@@ -2438,6 +2513,7 @@ def main():
         view_overview(battles, records)
         view_wins_by_model(records)
         view_wins_by_model_and_opponent(records)
+        view_wins_by_model_first_mover(records)
         view_response_times(records)
         view_battle_lengths(records)
         view_matchups(records)
