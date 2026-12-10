@@ -453,12 +453,41 @@ def extract_json(text):
     return None
 
 
+def attack_wasted(issues):
+    """Was a rule-valid attack wasted (hit nothing useful)?
+    Called only for answers whose attack already passed the rule check.
+    Returns True when the target note shows the attack hit an ally, a
+    neutral, an obstacle, empty water, or a wave whose chain reaches no
+    enemy. Direct enemy hits and wave chains onto enemies are useful;
+    unverifiable targets (empty PTNF lists) get the benefit of the doubt
+    and stay OK."""
+    text = " | ".join(issues or [])
+    if "VERIFIED ATTACK" in text or "chains — hits enemy" in text \
+            or "valid attack on" in text:
+        return False
+    wasted_markers = (
+        "ALLY FIRE",
+        "wasted on a neutral",
+        "attack on a neutral target",
+        "attack wasted on an obstacle",
+        "attack on the obstacle",
+        "no target:",
+        "empty water",
+    )
+    if any(m in text for m in wasted_markers):
+        return True
+    # wave attack with no enemy at the end of the chain
+    if "attack on wave" in text:
+        return True
+    return False
+
+
 def validate_answer(key, answer):
     """Engine-truth validation. Returns (verdict, issues, parts).
     Dispatches: waves-check-2 PTNF check ('movement_positions') -> list +
     attack-rule check; waves-check-1 state (with 'board') -> recomputed
     geometry; legacy key with 'moves' only -> validated against that list.
-    Verdicts: OK, INVALID_JSON, INVALID_MOVE, INVALID_ATTACK.
+    Verdicts: OK, OK_WASTED (added in the runner: rule-valid attack hit nothing useful), INVALID_JSON, INVALID_MOVE, INVALID_ATTACK.
     parts = {'move': bool, 'attack': bool|None, 'retreat': bool|None};
     None = component not exercised ([-1,-1] etc.), always a legal choice.
     Move, attack and retreat are judged independently, so a failed
@@ -1105,8 +1134,8 @@ def print_wci_view(records, models, runs_view):
         if not rs:
             return
         n = len(rs)
-        k = sum(1 for r in rs if r["verdict"] == "OK")
-        ka = sum(1 for r in rs if r["verdict"] == "OK"
+        k = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED"))
+        ka = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                  and r.get("ok_kind") == "active")
         lo, hi = wilson(k, n)
         alo, ahi = wilson(ka, n)
@@ -1232,9 +1261,9 @@ def print_report(records, models, runs_view):
                   if r["model"] == model and r["run"] == name]
             if not rs:
                 continue
-            oka = sum(1 for r in rs if r["verdict"] == "OK"
+            oka = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                       and r.get("ok_kind") == "active")
-            okp = sum(1 for r in rs if r["verdict"] == "OK"
+            okp = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                       and r.get("ok_kind") == "passive")
             bad_atk = sum(1 for r in rs if r["verdict"] == "INVALID_ATTACK")
             bad_mv = sum(1 for r in rs if r["verdict"] == "INVALID_MOVE")
@@ -1258,9 +1287,9 @@ def print_report(records, models, runs_view):
         rs = [r for r in records if r["model"] == model]
         if not rs:
             continue
-        oka = sum(1 for r in rs if r["verdict"] == "OK"
+        oka = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                   and r.get("ok_kind") == "active")
-        okp = sum(1 for r in rs if r["verdict"] == "OK"
+        okp = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                   and r.get("ok_kind") == "passive")
         inv = sum(1 for r in rs if r["verdict"].startswith("INVALID"))
         err = len(rs) - oka - okp - inv
@@ -1313,9 +1342,9 @@ def print_report(records, models, runs_view):
         rs = [r for r in records if r["run"] == name]
         if not rs:
             continue
-        oka = sum(1 for r in rs if r["verdict"] == "OK"
+        oka = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                   and r.get("ok_kind") == "active")
-        okp = sum(1 for r in rs if r["verdict"] == "OK"
+        okp = sum(1 for r in rs if r["verdict"] in ("OK", "OK_WASTED")
                   and r.get("ok_kind") == "passive")
         inv = sum(1 for r in rs if r["verdict"].startswith("INVALID"))
         err = len(rs) - oka - okp - inv
@@ -1470,6 +1499,10 @@ def main():
         print(f"VALIDATION (key actor at {tuple(key['position'])})")
         print("=" * 70)
         print(f"verdict: {verdict}")
+        if verdict == "OK" and parts is not None and parts.get("attack") \
+                and attack_wasted(issues):
+            print("note: with a declared attack this verdict would be "
+                  "OK_WASTED (rule-valid attack hit nothing useful)")
 
         def comp(flag):
             if flag is None:
@@ -1620,6 +1653,9 @@ def main():
                             record["ok_kind"] = (
                                 "passive" if any("no attack declared" in i
                                                  for i in issues) else "active")
+                            if record["ok_kind"] == "active" \
+                                    and attack_wasted(issues):
+                                record["verdict"] = "OK_WASTED"
                         try:
                             parsed = json.loads(checked)
                             movement = parsed.get("movement")
@@ -1692,7 +1728,7 @@ def main():
         else:
             print(f"  {'TOTAL':<28} {h}h {mm:02d}m {ss:02d}s")
 
-    ok = sum(1 for r in records if r["verdict"] == "OK")
+    ok = sum(1 for r in records if r["verdict"] in ("OK", "OK_WASTED"))
     return 0 if ok == len(records) else 1
 
 
