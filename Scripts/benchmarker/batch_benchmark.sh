@@ -18,11 +18,12 @@ set -u
 
 # --- edit this list to control the batch --------------------------------
 SETTINGS=(
-    "Config-1/config-1-b-ablation-v3-qwen.json"
-    "Config-2/config-2-b-ablation-v3-qwen.json"
-    "Config-3/config-3-b-ablation-v3-qwen.json"
-    "Config-4/config-4-b-ablation-v3-qwen.json"
-    "Config-5/config-5-b-ablation-v3-qwen.json"
+    "Config-1/config-1.json"
+    "Config-2/config-2.json"
+    "Config-3/config-3.json"
+    "Config-4/config-4.json"
+    "Config-5/config-5.json"
+    "Config-6/config-6.json"
 )
 # -------------------------------------------------------------------------
 
