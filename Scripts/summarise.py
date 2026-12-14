@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """
 Console summariser for compiled battle JSONL files.
@@ -135,6 +136,14 @@ def human_records(battles):
             ),
             "extra_text_raw": s.get("extra_text_raw"),
             "session_tag": s.get("session_tag"),
+            # First-mover from the Human's point of view. In human battles
+            # the parser's first_mover_faction refers to whichever faction
+            # (Human or AU) moved first; llm_played_first is not meaningful
+            # here. None if the parsed JSONL predates first_mover_faction.
+            "human_played_first": (
+                (s.get("first_mover_faction") == human_side)
+                if s.get("first_mover_faction") else None
+            ),
             # Present so that LLM-oriented views do not KeyError when
             # --human-only substitutes human records for LLM records.
             "model": None,
@@ -1110,9 +1119,12 @@ def view_humans(records):
     print("=" * 90)
     buckets = defaultdict(lambda: {"w": 0, "l": 0, "d": 0})
     for r in records:
-        pid  = r.get("player_id") or "(unknown)"
-        sess = r.get("session_tag") or "—"
-        key = (pid, sess)
+        # NOTE: in the source data player_id carries the playtest SESSION
+        # (e.g. htest3) and session_tag identifies the unique PLAYER.
+        # Display them under their true meanings.
+        player = r.get("session_tag") or "(unknown)"
+        session = r.get("player_id") or "—"
+        key = (player, session)
         if r["is_draw"]:
             buckets[key]["d"] += 1
         elif r["won"]:
@@ -1121,14 +1133,57 @@ def view_humans(records):
             buckets[key]["l"] += 1
 
     rows = []
-    for (pid, sess), b in buckets.items():
+    for (player, session), b in buckets.items():
         total = b["w"] + b["l"] + b["d"]
-        rows.append([pid, sess, b["w"], b["l"], b["d"], total,
+        rows.append([player, session, b["w"], b["l"], b["d"], total,
                      pct(b["w"], total), f"[{fmt_ci(b['w'], total)}]"])
     rows.sort(key=lambda r: (-r[2], r[0], r[1]))
     fmt_table(
-        ["player_id", "session", "W", "L", "D", "Total", "Win%", "95% CI"],
+        ["player (session_tag)", "session", "W", "L", "D", "Total", "Win%", "95% CI"],
         rows, aligns=["<", "<", ">", ">", ">", ">", ">", "<"],
+    )
+    print()
+
+
+def view_humans_first_mover(records):
+    """W/L split per human player by whether the Human faction moved first.
+
+    Mirrors view_wins_by_model_first_mover for the human cohort. The player
+    identity is the session_tag (unique per player); player_id holds the
+    playtest session (e.g. htest3/htests2/htests4) following the extraText
+    implementation quirk. Records parsed before first_mover_faction existed
+    land in "(unknown)" rows.
+    """
+    print("=" * 90)
+    print("HUMAN WINS BY PLAYER × FIRST-MOVER")
+    print("=" * 90)
+    buckets = defaultdict(lambda: {"w": 0, "l": 0, "d": 0})
+    for r in records:
+        player = r.get("session_tag") or "(unknown)"
+        session = r.get("player_id") or "?"
+        first = r.get("human_played_first")
+        label = "(unknown)" if first is None else ("first" if first else "second")
+        key = (player, session, label)
+        if r["is_draw"]:
+            buckets[key]["d"] += 1
+        elif r["won"]:
+            buckets[key]["w"] += 1
+        else:
+            buckets[key]["l"] += 1
+
+    rows = []
+    for (player, session, first), b in buckets.items():
+        total = b["w"] + b["l"] + b["d"]
+        rows.append([
+            player, session, first,
+            b["w"], b["l"], b["d"], total,
+            pct(b["w"], total), f"[{fmt_ci(b['w'], total)}]",
+        ])
+    rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    fmt_table(
+        ["player", "session", "moved", "W", "L", "D", "Total", "Win%", "95% CI"],
+        rows,
+        aligns=["<", "<", "<", ">", ">", ">", ">", ">", "<"],
     )
     print()
 
@@ -2322,7 +2377,7 @@ VIEWS = {"overview": view_overview, "wins": view_wins_by_model, "wins-vs": view_
          "wins-first-mover": view_wins_by_model_first_mover,
          "times": view_response_times, "lengths": view_battle_lengths, "matchups": view_matchups,
          "decisions": view_decisions, "variants": view_variants, "sides": view_sides, "side-results": view_side_results,
-         "raw": view_raw, "humans": view_humans, "human-vs-au": view_human_vs_au, "levels": view_levels,
+         "raw": view_raw, "humans": view_humans, "humans-first-mover": view_humans_first_mover, "human-vs-au": view_human_vs_au, "levels": view_levels,
          "human-turns": view_human_turns, "human-battles": view_human_per_battle, "hard-turns": view_hard_turns,
          "hard-turns-summary": view_hard_turns_quiet, "view-model-ranking": view_model_ranking,
          "deliberation-vs-outcome": view_deliberation_vs_outcome, "level-opponent-matrix": view_level_opponent_matrix,
@@ -2433,6 +2488,15 @@ def main():
             if r.get("opponent_variant")
             and wanted & set(r["opponent_variant"].split(";"))
         ]
+        # --gene must also filter the human records, even when
+        # --human-only was NOT passed: human views (humans,
+        # humans-first-mover, ...) read human_recs directly, and for human
+        # battles the opponent_variant is the AU variant.
+        human_recs = [
+            r for r in human_recs
+            if r.get("opponent_variant")
+            and wanted & set(r["opponent_variant"].split(";"))
+        ]
 
     # Drop truncated/corrupt logs automatically
     records = [r for r in records if (r.get("final_turn") or 0) >= 1]
@@ -2463,7 +2527,7 @@ def main():
 
 
     human_views = {
-        "humans", "human-vs-au", "levels",
+        "humans", "humans-first-mover", "human-vs-au", "levels",
         "human-turns", "human-battles", "hard-turns-summary",
         "deliberation-vs-outcome",
         "level-opponent-matrix",
@@ -2521,6 +2585,7 @@ def main():
         view_quality_llm_by_model(records)
         if human_recs:
             view_humans(human_recs)
+            view_humans_first_mover(human_recs)
             view_human_vs_au(human_recs)
             view_levels(human_recs)
             view_human_turns(human_recs)
