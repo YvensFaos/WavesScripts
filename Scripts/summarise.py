@@ -1973,6 +1973,133 @@ def view_quality_llm_by_model(records, **kw):
     )
     print()
 
+def view_quality_players(records, human_recs, human_only=False):
+    """Quality metrics for every player in one table: LLM models + humans.
+
+    One row per LLM model (in first-appearance order), then a pooled
+    "human" row and one row per human session cohort (human/htest3, ...).
+    Same aggregation code path (_aggregate_quality/_summarize_quality_bucket)
+    as the other quality views, so metric definitions are identical by
+    construction; the pooled human row over unfiltered records reproduces
+    the human values of the by-variant view pooled over variants.
+
+    A second block prints player × variant so per-variant human rows can be
+    regression-checked against `--view quality` digit-for-digit.
+
+    Warnings: if row n values are inconsistent across players (filter
+    mistake), a warning line is printed rather than silently aggregating.
+    """
+    print("=" * 118)
+    print("QUALITY METRICS BY PLAYER  (LLM models + humans, win/loss-independent skill)")
+    print("=" * 118)
+    _print_quality_legend()
+
+    # --- collect player buckets ------------------------------------------
+    model_order = []  # first-appearance order
+    for r in records:
+        m = r.get("model") or "?"
+        if m not in model_order:
+            model_order.append(m)
+    # One _aggregate_quality pass per model keeps a single code path.
+    model_buckets = {}
+    for m in model_order:
+        model_buckets[m] = _aggregate_quality(
+            [r for r in records if (r.get("model") or "?") == m],
+            lambda r, m=m: m,
+        )[m]
+
+    human_pool = None
+    cohort_buckets = {}
+    if human_recs:
+        human_pool = _aggregate_quality(human_recs, lambda r: "human")["human"]
+        for r in human_recs:
+            c = r.get("player_id") or "?"
+            if c not in cohort_buckets:
+                cohort_buckets[c] = []
+            cohort_buckets[c].append(r)
+        cohort_buckets = {
+            c: _aggregate_quality(rs, lambda r: c)[c]
+            for c, rs in cohort_buckets.items()
+        }
+
+    def _fmt2(v):
+        return f"{v:.2f}" if v is not None else "—"
+
+    def _row(label, s):
+        # Same metric formats as _quality_row (ttfk at .1f) so the
+        # per-variant human rows match `--view quality` digit-for-digit;
+        # atk/kill is an extra column (2 decimals).
+        return [
+            label, s["n"],
+            f"{s['w']}/{s['n']} ({s['win_pct']:.0f}%)",
+            f"[{fmt_ci(s['w'], s['n'])}]",
+            _fmt2(s["combat"]), _fmt2(s["dmg_eff"]), _fmt2(s["kill_ratio"]),
+            _fmt2(s["survival"]),
+            f"{s['ttfk']:.1f}" if s["ttfk"] is not None else "—",
+            _fmt2(s["attacks_per_kill"]),
+        ]
+
+    rows = []
+    ns = []
+    if not human_only:
+        for m in model_order:
+            s = _summarize_quality_bucket(model_buckets[m])
+            rows.append(_row(m, s))
+            ns.append(s["n"])
+    if human_pool is not None:
+        s = _summarize_quality_bucket(human_pool)
+        rows.append(_row("human", s))
+        ns.append(s["n"])
+        for c in sorted(cohort_buckets):
+            s = _summarize_quality_bucket(cohort_buckets[c])
+            rows.append(_row(f"human/{c}", s))
+            ns.append(s["n"])
+
+    fmt_table(
+        ["player", "n", "W%", "95% CI", "combat", "dmgEff", "killRt",
+         "survive", "ttfk", "atk/kill"],
+        rows,
+        aligns=["<", ">", ">", "<", ">", ">", ">", ">", ">", ">"],
+    )
+
+    # --- n consistency warning --------------------------------------------
+    if ns and len(set(ns)) > 1:
+        print()
+        print(f"  WARNING: inconsistent n across players "
+              f"(min={min(ns)}, max={max(ns)}); "
+              f"expected equal n per player (80 unfiltered, 40 per map or "
+              f"gene filter, 20 per map+gene cell). Check filters before "
+              f"quoting these rows.")
+
+    # --- bonus block: player × variant -------------------------------------
+    print()
+    print("Per-variant within player (regression check: human rows here "
+          "match `--view quality` on the same filtered set):")
+    print()
+    sub_rows = []
+    for m in model_order:
+        vb = _aggregate_quality(
+            [r for r in records if (r.get("model") or "?") == m],
+            lambda r: (m, r.get("opponent_variant") or "?"),
+        )
+        for (mm, v), b in sorted(vb.items()):
+            sub_rows.append(_row(f"{mm} | {v}", _summarize_quality_bucket(b)))
+    if human_recs:
+        vb = _aggregate_quality(
+            human_recs,
+            lambda r: ("human", r.get("opponent_variant") or "?"),
+        )
+        for (h, v), b in sorted(vb.items()):
+            sub_rows.append(_row(f"{h} | {v}", _summarize_quality_bucket(b)))
+    fmt_table(
+        ["player | variant", "n", "W%", "95% CI", "combat", "dmgEff",
+         "killRt", "survive", "ttfk", "atk/kill"],
+        sub_rows,
+        aligns=["<", ">", ">", "<", ">", ">", ">", ">", ">", ">"],
+    )
+    print()
+
+
 def view_quality_comparison(human_recs, llm_recs, **kw):
     """Side-by-side human vs LLM quality, per variant."""
     print("=" * 120)
@@ -2382,6 +2509,7 @@ VIEWS = {"overview": view_overview, "wins": view_wins_by_model, "wins-vs": view_
          "hard-turns-summary": view_hard_turns_quiet, "view-model-ranking": view_model_ranking,
          "deliberation-vs-outcome": view_deliberation_vs_outcome, "level-opponent-matrix": view_level_opponent_matrix,
          "quality": view_quality, "quality-by-cohort": lambda r, **kw: view_quality(r, group_by="cohort"),
+         "quality-players": view_quality_players,
          "quality-llm": view_quality, "quality-llm-by-model": view_quality_llm_by_model,
          "quality-comparison": lambda *a, **kw: None, "human-players": view_human_player_matrix}
 VIEWS.update({
@@ -2547,6 +2675,10 @@ def main():
             view_model_ranking(records, human_recs)
         elif args.view == "tier-summary":
             view_tier_summary(records, human_recs)
+        elif args.view == "quality-players":
+            # Needs both record sets: LLM models and humans in one table.
+            view_quality_players(records, human_recs,
+                                 human_only=args.human_only)
         elif args.view == "raw":
             view_raw(records, full_name=args.full_file_name)
         elif args.view == "hard-turns":
