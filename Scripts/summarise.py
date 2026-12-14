@@ -526,6 +526,19 @@ def _quality_row(prefix_cols, s):
     ]
 
 
+def _print_filter_choices(flag, label, values):
+    """Print the distinct valid values for a filter flag and exit (main)."""
+    vals = sorted({v for v in values if v})
+    print(f"Available {label} for {flag} ({len(vals)} found):")
+    for v in vals:
+        print(f"  {v}")
+    if not vals:
+        print("  (none found in this JSONL)")
+    print()
+    print(f"Re-run with {flag} <value>, e.g. {flag} {vals[0]!r}" if vals
+          else f"No values available for {flag} in this JSONL.")
+
+
 def _print_quality_legend():
     print("  combat    = damage dealt / total enemy HP    (1.0 = wiped enemy)")
     print("  dmgEff    = damage dealt / (dealt + taken)   (0.5 = even trade, 1.0 = flawless)")
@@ -2530,9 +2543,15 @@ def main():
     ap.add_argument("jsonl", help="Path to compiled battles JSONL.")
     ap.add_argument("--view", choices=list(VIEWS.keys()),
                     help="Print a single view. Default: all.")
-    ap.add_argument("--map", help="Filter to a single map.")
-    ap.add_argument("--model", help="Filter to a single LLM model.")
-    ap.add_argument("--prompt", help="Filter to a single prompt.")
+    ap.add_argument("--map",
+                    help="Filter to a single map. Use --map list to print "
+                         "the available maps in this JSONL and exit.")
+    ap.add_argument("--model",
+                    help="Filter to a single LLM model. Use --model list to "
+                         "print the available models and exit.")
+    ap.add_argument("--prompt",
+                    help="Filter to a single prompt. Use --prompt list to "
+                         "print the available prompts and exit.")
     ap.add_argument("--full-file-name", action="store_true",
                     help="For --view raw: print the full source filename "
                          "(no truncation). Useful for identifying corrupted logs.")
@@ -2541,12 +2560,19 @@ def main():
     ap.add_argument("--source", help="Filter by source filename (substring).")
     ap.add_argument("--gene",
                     help="Filter by AU variant short name(s), comma-separated "
-                         "for multiple, e.g. --gene CA or --gene CA,MD.")
+                         "for multiple, e.g. --gene CA or --gene CA,MD. "
+                         "Use --gene list to print the available variants and exit.")
     ap.add_argument("--player", nargs="+",
                     help="Filter by player_id (extraText). Multiple allowed, "
-                         "e.g. --player htests2 htest3")
-    ap.add_argument("--matchup", help="Filter by matchup_type.")
-    ap.add_argument("--session", help="Filter by session_tag (from extraText).")
+                         "e.g. --player htests2 htest3. Use --player list to "
+                         "print the available players and exit.")
+    ap.add_argument("--matchup",
+                    help="Filter by matchup_type. Use --matchup list to print "
+                         "the available matchup types and exit.")
+    ap.add_argument("--session",
+                    help="Filter by session_tag (from extraText). Use "
+                         "--session list to print the available session tags "
+                         "and exit.")
     ap.add_argument("--turn", type=int,
                     help="For --view hard-turns: show only this turn.")
     ap.add_argument("--ignore-turn", type=_parse_turn_list, action="append",
@@ -2582,6 +2608,14 @@ def main():
         print("No battles loaded.")
         return
 
+    # ---- "list" sentinels: print the valid values for a filter and exit ----
+    _LIST = {"list", "?", "help", "choices"}
+    if args.map and args.map.lower() in _LIST:
+        _print_filter_choices(
+            "--map", "maps",
+            (b.get("summary", {}).get("map") for b in battles))
+        return
+
     # Filter battles first, then extract records from the survivors.
     if args.map:
         battles = [b for b in battles
@@ -2590,6 +2624,39 @@ def main():
     records = llm_records(battles)
 
     human_recs = human_records(battles)
+
+    # ---- more "list" sentinels (record-level filters) ----
+    if args.model and args.model.lower() in _LIST:
+        _print_filter_choices(
+            "--model", "LLM models",
+            [r.get("model") for r in records]
+            + [r.get("opponent_model") for r in human_recs])
+        return
+    if args.prompt and args.prompt.lower() in _LIST:
+        _print_filter_choices("--prompt", "prompts",
+                              (r.get("prompt") for r in records))
+        return
+    if args.gene and args.gene.lower() in _LIST:
+        _print_filter_choices(
+            "--gene", "AU variant short names",
+            [r.get("opponent_variant") for r in records]
+            + [r.get("opponent_variant") for r in human_recs])
+        return
+    if args.player and args.player == ["list"]:
+        _print_filter_choices("--player", "human players (player_id)",
+                              (r.get("player_id") for r in human_recs))
+        return
+    if args.matchup and args.matchup.lower() in _LIST:
+        _print_filter_choices(
+            "--matchup", "matchup types",
+            [r.get("matchup_type") for r in records]
+            + [r.get("matchup_type") for r in human_recs])
+        return
+    if args.session and args.session.lower() in _LIST:
+        _print_filter_choices("--session", "session tags",
+                              (r.get("session_tag") for r in human_recs))
+        return
+
     if args.player:
         wanted = set(args.player)
         human_recs = [r for r in human_recs
