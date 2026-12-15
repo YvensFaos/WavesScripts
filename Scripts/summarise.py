@@ -15,7 +15,7 @@ import json
 import math
 import sys
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 
 # ---------------------------------------------------------------------------
@@ -128,6 +128,7 @@ def human_records(battles):
                 (s.get("human_commit_times") or {}).get(human_side, []) or []
             ),
             "invalid_total": invalid_total,
+            "invalid_by_type": dict(invalid_inner),
             "damage_dealt": (s.get("damage_dealt_actual_by_faction") or {}).get(human_side, 0),
             "damage_taken": (s.get("damage_taken_by_faction") or {}).get(human_side, 0),
             "off_turn_commit_count": sum(
@@ -293,6 +294,7 @@ def llm_records(battles):
             ),
             "wave_attacks": wave_attacks,
             "invalid_total": invalid_total,
+            "invalid_by_type": dict(invalid_inner),
             "damage_dealt": damage_dealt,
             "damage_taken": damage_taken,
             "kills": kills,
@@ -1986,6 +1988,194 @@ def view_quality_llm_by_model(records, **kw):
     )
     print()
 
+def view_exact_counts(records, human_recs):
+    """Exact W-L-D counts per (player x map x variant). No percentages.
+
+    Ground-truth verification table: use it to check that per-cell numbers
+    quoted from other views/summaries come from the same battle set
+    (expected: 20 per model x map x variant in the combatsC grid; 10 per
+    map x variant for the pooled humans).
+    """
+    print("=" * 78)
+    print("EXACT W-L-D COUNTS BY (PLAYER x MAP x VARIANT)")
+    print("=" * 78)
+    buckets = {}
+    for r in records:
+        key = (r.get("model") or "?", r.get("map") or "?",
+               r.get("opponent_variant") or "?")
+        b = buckets.setdefault(key, {"w": 0, "l": 0, "d": 0})
+        if r.get("is_draw"):
+            b["d"] += 1
+        elif r.get("won"):
+            b["w"] += 1
+        else:
+            b["l"] += 1
+    for r in human_recs:
+        key = ("human", r.get("map") or "?",
+               r.get("opponent_variant") or "?")
+        b = buckets.setdefault(key, {"w": 0, "l": 0, "d": 0})
+        if r.get("is_draw"):
+            b["d"] += 1
+        elif r.get("won"):
+            b["w"] += 1
+        else:
+            b["l"] += 1
+    rows = []
+    for (p, m, v), b in sorted(buckets.items(),
+                               key=lambda kv: (kv[0][0] != "human",
+                                               *kv[0])):
+        rows.append([p, m, v, b["w"], b["l"], b["d"],
+                     b["w"] + b["l"] + b["d"]])
+    fmt_table(
+        ["player", "map", "variant", "W", "L", "D", "n"],
+        rows,
+        aligns=["<", "<", "<", ">", ">", ">", ">"],
+    )
+    print()
+
+
+def view_invalid_rates(records, human_recs):
+    """Invalid-action rate per player: fraction of submitted commands the
+    engine rejected (JSON parse failure or illegal action), from the same
+    validity definition as the combat pipeline's inv% (invalid / (commands
+    + invalid)).
+
+    Prints:
+      1. pooled per player (all their battles),
+      2. per map,
+      3. per map x variant (condition dependence),
+      4. rejection-type split (parse failures vs rule rejections, by the
+         engine's NVLD event types).
+    For each row both the POOLED rate (total invalid / total submitted) and
+    the MEAN-OF-BATTLES rate (average of per-battle rates, the number the
+    tier gates and earlier summaries quote) are shown; they differ when
+    battles have very different denominators.
+    """
+    print("=" * 100)
+    print("INVALID ACTION RATE BY PLAYER  (rejected commands / submitted commands)")
+    print("=" * 100)
+    print("  submitted = engine-executed commands + rejected (NVLD) commands;")
+    print("  pooled    = total invalid / total submitted (all battles);")
+    print("  mean/bat  = mean of per-battle rates (the inv% the tier gates use);")
+    print("  strict    = pooled excluding NoResponse turns (a NoResponse is a")
+    print("              skipped turn: nothing was submitted, so it is neither")
+    print("              a parse failure nor an illegal action; strict removes")
+    print("              it from numerator and denominator).")
+    print()
+
+    def _agg(rs):
+        inv = sum(r.get("invalid_total") or 0 for r in rs)
+        cmd = sum(r.get("commands_total") or 0 for r in rs)
+        noresp = sum((r.get("invalid_by_type") or {}).get("NoResponse", 0)
+                     for r in rs)
+        rates = [r["invalid_rate"] for r in rs if r.get("invalid_rate") is not None]
+        inv_strict = inv - noresp
+        return {
+            "battles": len(rs),
+            "invalid": inv,
+            "commands": cmd,
+            "submitted": cmd + inv,
+            "pooled": (inv / (cmd + inv)) if (cmd + inv) else None,
+            "mean_bat": (sum(rates) / len(rates)) if rates else None,
+            "strict": (inv_strict / (inv_strict + cmd)) if (inv_strict + cmd) else None,
+            "types": Counter(),
+            "_rows": rs,
+        }
+
+    def _add_types(a):
+        for r in a["_rows"]:
+            for t, c in (r.get("invalid_by_type") or {}).items():
+                a["types"][t] += c
+        return a
+
+    def _row(label, a):
+        def _r(v):
+            return f"{100 * v:.1f}%" if v is not None else "—"
+        return [label, a["battles"], a["commands"], a["invalid"],
+                _r(a["pooled"]), _r(a["mean_bat"]), _r(a["strict"])]
+
+    # ---- pooled per player ----
+    order = []
+    per = {}
+    for r in records:
+        m = r.get("model") or "?"
+        if m not in per:
+            per[m] = {"rows": []}
+            order.append(m)
+        per[m]["rows"].append(r)
+    if human_recs:
+        per["human"] = {"rows": list(human_recs)}
+        order.append("human")
+
+    aggs = {}
+    for m in order:
+        aggs[m] = _add_types(_agg(per[m]["rows"]))
+
+    print("Pooled per player (all battles):")
+    fmt_table(
+        ["player", "battles", "commands", "invalid", "pooled", "mean/bat",
+         "strict"],
+        [_row(m, aggs[m]) for m in order],
+        aligns=["<", ">", ">", ">", ">", ">", ">"],
+    )
+    print()
+
+    # ---- per map ----
+    print("Per map:")
+    rows = []
+    for m in order:
+        for mp in ("BaseBattlegroundScene", "SmallArenaScene"):
+            rs = [r for r in per[m]["rows"] if r.get("map") == mp]
+            if rs:
+                rows.append(_row(f"{m} | {mp}", _agg(rs)))
+    fmt_table(
+        ["player | map", "battles", "commands", "invalid", "pooled",
+         "mean/bat", "strict"],
+        rows, aligns=["<", ">", ">", ">", ">", ">", ">"],
+    )
+    print()
+
+    # ---- per map x variant ----
+    print("Per map x variant:")
+    rows = []
+    for m in order:
+        rs_all = per[m]["rows"]
+        for mp in ("BaseBattlegroundScene", "SmallArenaScene"):
+            for v in sorted({r.get("opponent_variant") or "?" for r in rs_all}):
+                rs = [r for r in rs_all
+                      if r.get("map") == mp
+                      and (r.get("opponent_variant") or "?") == v]
+                if rs:
+                    rows.append(_row(f"{m} | {mp} | {v}", _agg(rs)))
+    fmt_table(
+        ["player | map | variant", "battles", "commands", "invalid",
+         "pooled", "mean/bat", "strict"],
+        rows, aligns=["<", ">", ">", ">", ">", ">", ">"],
+    )
+    print()
+
+    # ---- rejection-type split ----
+    print("Rejection-type split (engine NVLD event types; pooled per player):")
+    all_types = sorted({t for a in aggs.values() for t in a["types"]})
+    rows = []
+    for m in order:
+        rows.append([m] + [aggs[m]["types"].get(t, 0) for t in all_types])
+    fmt_table(["player"] + all_types, rows,
+              aligns=["<"] + [">"] * len(all_types))
+    print()
+
+    # ---- sanity checks ----
+    if human_recs:
+        h = aggs["human"]
+        if h["invalid"] > 0:
+            print(f"  NOTE: humans show {h['invalid']} invalid commands "
+                  f"({h['types']}) — expected ~0 by construction; check "
+                  f"whether the definition is picking up timeouts/skips.")
+        else:
+            print("  Humans: 0 invalid commands (expected by construction). ✓")
+    print()
+
+
 def view_quality_players(records, human_recs, human_only=False):
     """Quality metrics for every player in one table: LLM models + humans.
 
@@ -2522,7 +2712,7 @@ VIEWS = {"overview": view_overview, "wins": view_wins_by_model, "wins-vs": view_
          "hard-turns-summary": view_hard_turns_quiet, "view-model-ranking": view_model_ranking,
          "deliberation-vs-outcome": view_deliberation_vs_outcome, "level-opponent-matrix": view_level_opponent_matrix,
          "quality": view_quality, "quality-by-cohort": lambda r, **kw: view_quality(r, group_by="cohort"),
-         "quality-players": view_quality_players,
+         "quality-players": view_quality_players, "exact-counts": view_exact_counts, "invalid-rates": view_invalid_rates,
          "quality-llm": view_quality, "quality-llm-by-model": view_quality_llm_by_model,
          "quality-comparison": lambda *a, **kw: None, "human-players": view_human_player_matrix}
 VIEWS.update({
@@ -2746,6 +2936,10 @@ def main():
             # Needs both record sets: LLM models and humans in one table.
             view_quality_players(records, human_recs,
                                  human_only=args.human_only)
+        elif args.view == "exact-counts":
+            view_exact_counts(records, human_recs)
+        elif args.view == "invalid-rates":
+            view_invalid_rates(records, human_recs)
         elif args.view == "raw":
             view_raw(records, full_name=args.full_file_name)
         elif args.view == "hard-turns":
